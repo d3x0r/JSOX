@@ -38,7 +38,10 @@ names repeated often.
  * `"`, `'`, ` `` `, are all valid quote pairings, with no differnce in meaning, other than the quotes they contain.
  * adds optional underscores in numbers, allowing user formatting of log numbers.
  * fields are canonically ordered, so all objects that have the same field names will have their names in the same order.  Keys in `Map()`s are not ordered.
- * trailing commas are allowed, and silently ignored; however empty comma pairs in arrays will generate empty elements; and (throw an error in objects?).
+ * a `Map()` is written as `map{field:value}`, so its keys are field names, which are text; a key that is not a string is
+   written as its text and comes back as a string (`1` returns as `'1'`), and a key with no text form -- an object, an
+   array -- is an error rather than a key.
+ * trailing commas are allowed, and silently ignored; repeated commas in an object are skipped the same way, while in an array they generate empty elements.
  * and of course `o === JSOX.parse(JSON.stringify(o))` should always be exactly true.
 
 
@@ -186,7 +189,10 @@ All items listed below are JSON5 additions if not specifed as JSON6.
 
 - Object keys can be double-quoted (original JSON).
 
-- Objects can have a single trailing comma. Excessive commas in objects will cause an exception. '`{ a:123,,b:456 }`' is invalid.
+- Objects can have trailing and repeated commas, which are skipped; '`{ a:123,,b:456 }`' is the same as '`{ a:123,b:456 }`'.
+  Nothing is nothing, so there is no behaviour to be ambiguous about.  A comma before the first field is still an error
+  ('`{,a:123}`'), and so is a repeated comma in a tagged body ('`map{a:1,,b:2}`'), where an empty slot would have to be a
+  positional value.
 
 
 [mdn_variables]: https://developer.mozilla.org/en/Core_JavaScript_1.5_Guide/Core_Language_Features#Variables
@@ -894,8 +900,11 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
 
 ## Changelog
 - 1.2.131 (inprogress)
-    - An integer becomes a BigInt when a double cannot hold it exactly, rather than when its text reaches 14 characters; `10000000000000` is a number again.  A negative integer keeps its sign on every BigInt path: `-5n` parsed as `5n`, `-0x1f9d1f9d1f9d1f9d` came back positive, and a negative id past 2^53 in plain JSON input silently changed sign.
+    - A number is a BigInt only when its literal carries the `n` suffix, which is what the C parsers in sack have always done.  A plain digit string used to be promoted once its text reached 14 characters, so `10000000000000` came back as a BigInt although a double holds it exactly; a whole number past 2^53 now arrives as the nearest double, as it does from `JSON.parse`, and `n` is how the digits are kept.
+    - A negative BigInt keeps its sign; the sign is held apart from the collected digits and this path ignored it, so `-5n` parsed as `5n` and `-0x1f9d1f9d1f9d1f9dn` came back positive.  The C parser in sack still has that bug.
     - An unquoted keyword (`true`, `false`, `null`, `undefined`, `NaN`, `Infinity`) works as an object key wherever it appears; it parsed as `''` unless it was the first key in the object, so several of them collapsed onto one key.
+    - `stringify` on a `Map` with a key that has no text form says so, rather than failing inside the field-name code with `s.includes is not a function` for an object key, or spelling an array key out as its elements -- which made `[1,2]` and `[12]` the same key `"12"` and lost one of the two entries.  A boolean or bigint key is written as its text, as a number key already was.
+    - The object rules in this file said that repeated commas in an object throw; they are skipped, and always have been, so the rules say that now.
 - 1.2.130
     - A backslash before a lone CR now continues the string, as it already did for LF and CR LF; the character after the CR was read as an escape code, so `"a\<CR>bc"` gave a backspace, `'a\<CR>n'` a newline, and `"a\<CR>u..."` threw.  The C parsers in sack have the same fix.
     - Document the rationale for leading-zero numbers being decimal; correct the RFC grammar, which still described them as octal.
