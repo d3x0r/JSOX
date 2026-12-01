@@ -282,6 +282,29 @@ let commonClasses = [];
 // commonClasses indexed by field tag, so matchObject() does not scan the list
 let commonClassesByTag = new Map();
 
+// The conversions that turn a tag back into its type.  These used to be registered
+// only inside JSOX.stringifier(), which parse() never calls, so a process that only
+// parsed got none of them: `JSOX.parse('map{a:1}')` handed back a plain object
+// wearing the tag's synthetic prototype instead of a Map, and a regex tag handed back
+// the string.  `JSOX.parse(JSOX.stringify(m))` looked right only because the stringify
+// had run first and left them behind.  The `to` side still lives there, since those
+// converters close over the stringifier's own quoting.
+function initFromPrototypes() {
+	if( fromProtoTypes.get( "map" ) ) return;
+	fromProtoTypes.set( "regex", { protoCon:RegExp, cb:function (field,val){
+		const match = /^\/((?:\\.|[^\\/])*)\/([a-z]*)$/i.exec(val);
+		return match?new RegExp( match[1], match[2] ):new RegExp( val );
+	} } );
+	fromProtoTypes.set( "map", { protoCon:Map, cb:function (field,val){
+		if( field ) {
+			this.set( field, val );
+			return undefined;
+		}
+		return this;
+	} } );
+}
+initFromPrototypes();
+
 /**
  * reset JSOX parser entirely; clears all type mappings
  *
@@ -299,6 +322,10 @@ JSOX.reset = function() {
 	// parser.  That is the state a caller after a deliberate failure needs cleared, which
 	// is what this is for.
 	_parse_level = 0;
+	// The built-in `from` conversions are not a caller's registrations; clearing them
+	// would leave a parser that no longer knows its own tags.  They used to come back
+	// only when something was stringified next, which is the same gap this closes.
+	initFromPrototypes();
 }
 
 /**
@@ -2154,6 +2181,21 @@ JSOX.begin = function( cb, reviver ) {
 									//throwError( `fault while parsing; unquoted keyword used as object field name (state:${word})`, cInt );
 									//break;
 								}
+								// A key that starts with '-' and continues with digits is lexed as a
+								// number, so its sign went into `negative` instead of into the text, and
+								// nothing here claimed it: the field name came out without the sign, and
+								// the flag was still set when the value was read.  `[{-1:5}]` gave
+								// `{'1':-5}` -- the key lost its sign and the value gained one -- and
+								// `map{-1:2}` gave `{'1' => -2}`.  A root `{-1:2}` escaped it by taking
+								// the class-definition branch above, where a field name is collected as
+								// text, '-' included; this is the same asymmetry that hid the keyword
+								// keys.  Only a number-shaped key reaches here with the flag set: a
+								// signed partial keyword (`[{-Infinit:1}]`) is a fault, and recoverIdent
+								// above has already thrown by now.
+								if( negative && word == WORD_POS_RESET ) {
+									val.string = '-' + val.string;
+									negative = false;
+								}
 								word = WORD_POS_RESET;
 								val.name = val.string;
 								val.string = '';
@@ -3316,21 +3358,11 @@ JSOX.stringifier = function() {
 				return "'/"+JSOX.escape(this.source)+'/'+JSOX.escape(this.flags)+"'";
 			}
 		} );
-		fromProtoTypes.set( "regex", { protoCon:RegExp, cb:function (field,val){
-			const match = /^\/((?:\\.|[^\\/])*)\/([a-z]*)$/i.exec(val);
-			return match?new RegExp( match[1], match[2] ):new RegExp( val );
-		} } );
 
 		toProtoTypes.set( Map.prototype, mapToJSOX = { external:true, name:"map"
 		    , cb:null
 		} );
-		fromProtoTypes.set( "map", { protoCon:Map, cb:function (field,val){
-			if( field ) {
-				this.set( field, val );
-				return undefined;
-			}
-			return this;
-		} } );
+		initFromPrototypes();
 	   
 		toProtoTypes.set( Array.prototype, arrayToJSOX = { external:false, name:Array.prototype.constructor.name
 		    , cb: null		    
