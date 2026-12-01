@@ -38,9 +38,14 @@ names repeated often.
  * `"`, `'`, ` `` `, are all valid quote pairings, with no differnce in meaning, other than the quotes they contain.
  * adds optional underscores in numbers, allowing user formatting of log numbers.
  * fields are canonically ordered, so all objects that have the same field names will have their names in the same order.  Keys in `Map()`s are not ordered.
- * a `Map()` is written as `map{field:value}`, so its keys are field names, which are text; a key that is not a string is
-   written as its text and comes back as a string (`1` returns as `'1'`), and a key with no text form -- an object, an
-   array -- is an error rather than a key.
+ * a `Map()` is written as `map{field:value}`.  A string key is a field name; a number, boolean or bigint key is written
+   as its text and comes back as a string (`1` returns as `'1'`).  A key that has no field name -- an object or an
+   array -- is written as the value itself, `map{{id:1}:x}`, where the bracket acts as the quote: the key is copied out
+   to its matching close, counting nesting and stepping over strings and comments, and parsed on its own.  Only a type
+   whose `from` handler takes the key can hold one, so `{{id:1}:x}` on a plain object is an error.  The key is parsed
+   by itself, so a tag defined earlier in the document is not in scope for it, and it comes back as a new object --
+   equal to the original, not the same one.  A `null` or `undefined` key is still an error: `map{null:1}` is a keyword
+   key, which is the string `'null'`, so there is no form that reads back as the key itself.
  * trailing commas are allowed, and silently ignored; repeated commas in an object are skipped the same way, while in an array they generate empty elements.
  * and of course `o === JSOX.parse(JSON.stringify(o))` should always be exactly true.
 
@@ -906,6 +911,8 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
     - `stringify` on a `Map` with a key that has no text form says so, rather than failing inside the field-name code with `s.includes is not a function` for an object key, or spelling an array key out as its elements -- which made `[1,2]` and `[12]` the same key `"12"` and lost one of the two entries.  A boolean or bigint key is written as its text, as a number key already was.
     - The object rules in this file said that repeated commas in an object throw; they are skipped, and always have been, so the rules say that now.
     - A tag is restored on parse without a stringify having run first.  The conversions that turn `map` and a regex tag back into a `Map` and a `RegExp` were registered only by the stringifier, which `parse()` never calls, so `JSOX.parse('map{a:1}')` in a process that only parses handed back a plain object wearing the tag's synthetic prototype.  `JSOX.parse(JSOX.stringify(m))` looked right only because the stringify had run first.
+    - A `Map` key that has no field name -- an object or an array -- is written as the value itself and read back as the key: `map{{id:1}:x}`, `map{[1,2]:x}`.  `stringify` used to fail inside the field-name code with `s.includes is not a function` for an object key, and spelled an array key out as its elements, so `[1,2]` and `[12]` both became the key `"12"` and one of the two entries was lost (#24).  The parser takes the opening bracket as the quote and copies the key out to its matching close, counting nesting and stepping over strings and comments.  **The C parsers in sack do not read this form yet.**
+    - Two things fell out of that key syntax: `{{a:1}:2}` used to parse as `{'':2}`, and a bracket in a key position was counted rather than matched, so `{ [ my-key:3 } }` had a `}` close a `[`.  Both are errors now.
     - A tag that only the data registered does not outlive the document.  Using `point{x:1,y:2}` registers `point` so the rest of that document, and the rest of a stream, can use the tag; `parse()` resets a pooled parser per document and those registrations survived it, so the next document could no longer *define* the tag -- `point{x,y}` found the registration, took the collect-an-object path and failed with "State error; comma in field name and/or lost the class" (#22).  A registration the application made with `fromJSOX()` stays, and is no longer blocked by a tag the data used.
     - An object key that starts with `-` keeps its sign, and the sign no longer moves onto the value: a key like that is lexed as a number, so its sign was held in a flag that nothing claimed when the token became a field name, and `[{-1:5}]` gave `{'-1':5}` only for the first key in an object -- anywhere else it gave `{'1':-5}`.
 - 1.2.130
