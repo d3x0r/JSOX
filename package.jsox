@@ -79,6 +79,7 @@
     scripts: {
        xprepack: "npm run test-lite",
        lint: "eslint --cache .",
+       bench: "node bench/run.cjs",
        // mocha rewrites its own --import value into a bare Windows path (M:\...),
        // which node rejects as an unknown URL scheme; --node-option passes it through
        // verbatim. Replaces the deprecated --experimental-loader=./lib/import.mjs;

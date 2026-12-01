@@ -77,6 +77,7 @@
     "scripts": {
         "xprepack": "npm run test-lite",
         "lint": "eslint --cache .",
+        "bench": "node bench/run.cjs",
         "mocha-lite": "mocha --node-option import=./lib/import.mjs --require ./lib/require.js --require test/bootstrap/node",
         "mocha": "mocha  --node-option import=./lib/import.mjs --require ./lib/require.js --require test/bootstrap/node --recursive",
         "nyc-lite": "nyc npm run mocha-lite",
