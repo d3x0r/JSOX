@@ -894,6 +894,8 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
 
 ## Changelog
 - 1.2.131 (inprogress)
+    - An integer becomes a BigInt when a double cannot hold it exactly, rather than when its text reaches 14 characters; `10000000000000` is a number again.  A negative integer keeps its sign on every BigInt path: `-5n` parsed as `5n`, `-0x1f9d1f9d1f9d1f9d` came back positive, and a negative id past 2^53 in plain JSON input silently changed sign.
+    - An unquoted keyword (`true`, `false`, `null`, `undefined`, `NaN`, `Infinity`) works as an object key wherever it appears; it parsed as `''` unless it was the first key in the object, so several of them collapsed onto one key.
 - 1.2.130
     - A backslash before a lone CR now continues the string, as it already did for LF and CR LF; the character after the CR was read as an escape code, so `"a\<CR>bc"` gave a backspace, `'a\<CR>n'` a newline, and `"a\<CR>u..."` threw.  The C parsers in sack have the same fix.
     - Document the rationale for leading-zero numbers being decimal; correct the RFC grammar, which still described them as octal.
