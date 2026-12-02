@@ -12,8 +12,7 @@
 //import util from 'util'; 
 
 const _JSON=JSON; // in case someone does something like JSON=JSOX; we still need a primitive _JSON for internal stringification
-//if( "undefined" === typeof exports )
-//	var exports = {};
+//const _exports = ( "undefined" === typeof exports ) ? {} : exports;
 
 /**
  * JSOX container for all JSOX methods.
@@ -4223,6 +4222,6 @@ const nonIdent =
 [ [ 0,256,[ 0xffd9ff,0xff6aff,0x1fc00,0x380000,0x0,0xfffff8,0xffffff,0x7fffff] ]
 ].map( row=>{ return{ firstChar : row[0], lastChar: row[1], bits : row[2] }; } );
 //return JSOX;
-//})(exports || {})
+//})( _exports )
 export {JSOX}
 export default JSOX;

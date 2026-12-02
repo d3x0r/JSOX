@@ -15,10 +15,13 @@ const DST = "lib/jsox.js";
 // [ description, what it looks like in the .mjs, what it becomes in the .js ]
 const blocks = [
 	[ "exports guard",
-`//if( "undefined" === typeof exports )
-//	var exports = {};`,
-`if( "undefined" === typeof exports )
-	var exports = {};` ],
+`//const _exports = ( "undefined" === typeof exports ) ? {} : exports;`,
+// A plain `var exports = {}` here used to be the CJS guard, but a `var exports`
+// declaration makes rollup's commonjs plugin leave the module's own `exports`
+// alone: the bundle then handed the IIFE a fresh local object and returned the
+// empty one it had set up, so `require('lib/jsox.min.js')` was `{}`.  Naming the
+// local something else leaves `exports` a plain reference the plugin can rewire.
+`const _exports = ( "undefined" === typeof exports ) ? {} : exports;` ],
 
 	[ "module open",
 `const JSOX = {};
@@ -27,11 +30,11 @@ const blocks = [
 
 	[ "module close",
 `//return JSOX;
-//})(exports || {})
+//})( _exports )
 export {JSOX}
 export default JSOX;`,
 `return JSOX;
-})(exports || {})
+})( _exports )
 //export {JSOX}
 //export default JSOX;` ],
 ];

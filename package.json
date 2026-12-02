@@ -1,6 +1,6 @@
 {
     "name": "jsox",
-    "version": "1.2.130",
+    "version": "1.2.131",
     "description": "Java Script Object eXchange.",
     "keywords": [
         "jsox",
@@ -17,13 +17,13 @@
     "@std/esm": "cjs",
     "module": "lib/jsox.mjs",
     "main": "lib/jsox.js",
-    "browser": "lib/jsox.es6.js.gz",
+    "browser": "lib/jsox.es6.mjs",
     "exports": {
         ".": {
             "require": "./lib/jsox.js",
             "module-sync": "./lib/jsox.mjs",
             "import": "./lib/jsox.mjs",
-            "browser": "./lib/jsox.es6.js.gz"
+            "browser": "./lib/jsox.es6.mjs"
         },
         "./import.mjs": {
             "import": "./lib/import.mjs"
@@ -43,7 +43,10 @@
         "lib/jsox.min.js.gz",
         "lib/jsox.min.d.ts",
         "lib/jsox.min.mjs.gz",
-        "lib/jsox.es6.js.gz",
+        "lib/jsox.es6.mjs",
+        "lib/jsox.es6.min.mjs",
+        "lib/jsox.es6.mjs.gz",
+        "lib/jsox.es6.min.mjs.gz",
         "lib/cli.js",
         "lib/require.js",
         "lib/import.mjs"
@@ -84,7 +87,7 @@
         "nyc": "nyc npm run mocha-lite",
         "test-lite": "npm run lint && npm run build && npm run nyc-lite",
         "test": "npm run lint && npm run build && npm run nyc",
-        "build": "node src-to-lib.mjs && node mjs-to-cjs.mjs && node ./lib/cli.js -c package.jsox && rollup -c"
+        "build": "node ./lib/cli.js -c package.jsox && node src-to-lib.mjs && node mjs-to-cjs.mjs && rollup -c && node lib-gzip.mjs"
     },
     "homepage": "http://npmjs.org/package/jsox/",
     "license": "MIT",

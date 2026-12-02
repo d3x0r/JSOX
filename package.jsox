@@ -4,7 +4,7 @@
 
 {
     name: "jsox",
-    version: "1.2.130",
+    version: "1.2.131",
     description: "Java Script Object eXchange.",
     keywords: [
         "jsox","json",
@@ -16,13 +16,13 @@
     "@std/esm": "cjs",
     module: "lib/jsox.mjs",
     main: "lib/jsox.js",
-    browser: "lib/jsox.es6.js.gz",
+    browser: "lib/jsox.es6.mjs",
     exports: {
         ".": {
             "require": "./lib/jsox.js",
             "module-sync": "./lib/jsox.mjs",
             "import": "./lib/jsox.mjs",
-            "browser": "./lib/jsox.es6.js.gz"
+            "browser": "./lib/jsox.es6.mjs"
         },
         "./import.mjs": {
             "import": "./lib/import.mjs"
@@ -42,7 +42,13 @@
         "lib/jsox.min.js.gz",
         "lib/jsox.min.d.ts",
         "lib/jsox.min.mjs.gz",
-        "lib/jsox.es6.js.gz",
+        // the browser build, and its pre-compressed sibling for a server that
+        // knows to serve it with Content-Encoding: gzip.  Nothing points at a
+        // .gz: a package field naming one cannot be resolved or served.
+        "lib/jsox.es6.mjs",
+        "lib/jsox.es6.min.mjs",
+        "lib/jsox.es6.mjs.gz",
+        "lib/jsox.es6.min.mjs.gz",
         "lib/cli.js",
         "lib/require.js",
         "lib/import.mjs"
@@ -90,7 +96,10 @@
        nyc: "nyc npm run mocha-lite",
        test-lite: "npm run lint && npm run build && npm run nyc-lite",
        test: "npm run lint && npm run build && npm run nyc",
-       build: "node src-to-lib.mjs && node mjs-to-cjs.mjs && node ./lib/cli.js -c package.jsox && rollup -c",
+       // package.json is written first: src-to-lib.mjs stamps the version it reads
+       // from package.json into lib/, so generating package.json afterwards meant a
+       // version bump in package.jsox did not reach lib/ until the build ran twice.
+       build: "node ./lib/cli.js -c package.jsox && node src-to-lib.mjs && node mjs-to-cjs.mjs && rollup -c && node lib-gzip.mjs",
     },
     homepage: "http://npmjs.org/package/jsox/",
     license: "MIT",
