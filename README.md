@@ -1,3 +1,10 @@
+<!-- A note for editing this file: GitHub Pages renders this README as the site's
+     index page, and Jekyll runs Liquid over it before the markdown, where a doubled
+     opening brace reads as the start of a variable and fails the build looking for a
+     doubled closing one.  JSOX writes an object used as a Map key exactly that way,
+     so those examples are wrapped in Liquid's raw tag.  The tag is tucked inside an
+     HTML comment, which leaves nothing visible here or on the site.  Backticks are no
+     help: Liquid never sees a code span, only the raw text. -->
 # JSOX – JavaScript Object eXchange format.
 
 [![buddy pipeline](https://app.buddy.works/d3ck0r-1/jsox/pipelines/pipeline/493635/badge.svg?token=60065f4e65bb4060abba4ed78e886e269a135fdbc7f1ae03ccc0e79af3cffe76 "buddy pipeline")](https://app.buddy.works/d3ck0r-1/jsox/pipelines/pipeline/493635)
@@ -40,9 +47,9 @@ names repeated often.
  * fields are canonically ordered, so all objects that have the same field names will have their names in the same order.  Keys in `Map()`s are not ordered.
  * a `Map()` is written as `map{field:value}`.  A string key is a field name; a number, boolean or bigint key is written
    as its text and comes back as a string (`1` returns as `'1'`).  A key that has no field name -- an object or an
-   array -- is written as the value itself, `map{{id:1}:x}`, where the bracket acts as the quote: the key is copied out
+   array -- is written as the value itself, <!-- {% raw %} -->`map{{id:1}:x}`<!-- {% endraw %} -->, where the bracket acts as the quote: the key is copied out
    to its matching close, counting nesting and stepping over strings and comments, and parsed on its own.  Only a type
-   whose `from` handler takes the key can hold one, so `{{id:1}:x}` on a plain object is an error.  The key is parsed
+   whose `from` handler takes the key can hold one, so <!-- {% raw %} -->`{{id:1}:x}`<!-- {% endraw %} --> on a plain object is an error.  The key is parsed
    by itself, so a tag defined earlier in the document is not in scope for it, and it comes back as a new object --
    equal to the original, not the same one.  A `null` or `undefined` key is still an error: `map{null:1}` is a keyword
    key, which is the string `'null'`, so there is no form that reads back as the key itself.
@@ -915,8 +922,8 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
     - `stringify` on a `Map` writes a boolean or bigint key as its text, as a number key already was, and says what it cannot write rather than failing somewhere inside the field-name code.
     - The object rules in this file said that repeated commas in an object throw; they are skipped, and always have been, so the rules say that now.
     - A tag is restored on parse without a stringify having run first.  The conversions that turn `map` and a regex tag back into a `Map` and a `RegExp` were registered only by the stringifier, which `parse()` never calls, so `JSOX.parse('map{a:1}')` in a process that only parses handed back a plain object wearing the tag's synthetic prototype.  `JSOX.parse(JSOX.stringify(m))` looked right only because the stringify had run first.
-    - A `Map` key that has no field name -- an object or an array -- is written as the value itself and read back as the key: `map{{id:1}:x}`, `map{[1,2]:x}`.  `stringify` used to fail inside the field-name code with `s.includes is not a function` for an object key, and spelled an array key out as its elements, so `[1,2]` and `[12]` both became the key `"12"` and one of the two entries was lost (#24).  The parser takes the opening bracket as the quote and copies the key out to its matching close, counting nesting and stepping over strings and comments.  The C parser in sack reads this form too: it lexes the key the same way and reports it with a `bNameIsComplex` flag on the value container, and the node addon parses that text to get the key.
-    - Two things fell out of that key syntax: `{{a:1}:2}` used to parse as `{'':2}`, and a bracket in a key position was counted rather than matched, so `{ [ my-key:3 } }` had a `}` close a `[`.  Both are errors now.
+    - A `Map` key that has no field name -- an object or an array -- is written as the value itself and read back as the key: <!-- {% raw %} -->`map{{id:1}:x}`<!-- {% endraw %} -->, `map{[1,2]:x}`.  `stringify` used to fail inside the field-name code with `s.includes is not a function` for an object key, and spelled an array key out as its elements, so `[1,2]` and `[12]` both became the key `"12"` and one of the two entries was lost (#24).  The parser takes the opening bracket as the quote and copies the key out to its matching close, counting nesting and stepping over strings and comments.  The C parser in sack reads this form too: it lexes the key the same way and reports it with a `bNameIsComplex` flag on the value container, and the node addon parses that text to get the key.
+    - Two things fell out of that key syntax: <!-- {% raw %} -->`{{a:1}:2}`<!-- {% endraw %} --> used to parse as `{'':2}`, and a bracket in a key position was counted rather than matched, so `{ [ my-key:3 } }` had a `}` close a `[`.  Both are errors now.
     - A tag that only the data registered does not outlive the document.  Using `point{x:1,y:2}` registers `point` so the rest of that document, and the rest of a stream, can use the tag; `parse()` resets a pooled parser per document and those registrations survived it, so the next document could no longer *define* the tag -- `point{x,y}` found the registration, took the collect-an-object path and failed with "State error; comma in field name and/or lost the class" (#22).  A registration the application made with `fromJSOX()` stays, and is no longer blocked by a tag the data used.
     - An object key that starts with `-` keeps its sign, and the sign no longer moves onto the value: a key like that is lexed as a number, so its sign was held in a flag that nothing claimed when the token became a field name, and `[{-1:5}]` gave `{'-1':5}` only for the first key in an object -- anywhere else it gave `{'1':-5}`.
     - `require('jsox/lib/jsox.min.js')` returns the library instead of `{}`.  The CJS source opens with a `var exports = {}` guard for use as a plain script, and that declaration made rollup's commonjs plugin leave the module's own `exports` alone: the bundle handed the parser a fresh local object and returned the empty one it had set up.  The guard now names its local something else, so the bundler has a plain `exports` to rewire (#23).
