@@ -2440,11 +2440,22 @@ JSOX.begin = function( cb, reviver ) {
 							//_DEBUG_PARSING && console.log( "close object; empty object", val, elements );
 
 								val.value_type = VALUE_OBJECT;
-								if( current_proto && current_proto.protoDef ) {
-									console.log( "SOMETHING SHOULD AHVE BEEN REPLACED HERE??", current_proto );
-									console.log( "The other version only revives on init" );
-									elements = new current_proto.protoDef.cb( elements, undefined, undefined );
-									//elements = new current_proto.protoCon( elements );
+								// The container was already built from the tag's `protoCon` when the
+								// object opened, so the type is applied; what is left is to let the
+								// reviver finish with it.  A call with no field name means exactly
+								// that, and a reviver answers it by handing the container back --
+								// `map`'s does `return this`.
+								//
+								// This used to call the reviver as a *constructor*:
+								// `new protoDef.cb( elements, undefined, undefined )`, which gave the
+								// callback a fresh plain object as `this` and the accumulator as its
+								// `field` argument.  For a `Map` that was `this.set is not a function`,
+								// so `JSOX.parse('map{}')` threw -- and `stringify` writes an empty Map
+								// as exactly `map{}`, so an empty Map could not survive a round trip.
+								// (It also logged two lines to the console on the way past.)
+								if( current_proto && current_proto.protoDef && current_proto.protoDef.cb ) {
+									const finished = current_proto.protoDef.cb.call( elements, undefined, undefined );
+									if( finished !== undefined ) elements = finished;
 								}
 								val.contains = elements;
 								val.string = "";
