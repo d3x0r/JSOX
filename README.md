@@ -411,6 +411,18 @@ This implementation’s own [package.jsox](package.jsox) is more realistic:
 
 ## Community
 
+<a href="https://jsox.dev/"><img src="https://jsox.dev/badge/jsox-dev.png" alt="JSOX.dev - the JSOX reference" width="240" height="80"></a>
+
+[jsox.dev](https://jsox.dev/) is a reference site for JSOX, maintained by
+[rjlsoftware](https://github.com/rjlsoftware): a page for each syntax feature, type and
+API call, a walkthrough of the Internet-Draft, and comparisons with JSON5, JSON6, YAML
+and others.  Every example on it is parsed with the published package as part of its
+build, and where the package and this README disagree, the page says what the package
+does.  It also carries [converter and validator tools](https://jsox.dev/tools/), a
+[playground](https://jsox.dev/playground/) that runs the package in the browser, a
+[TextMate grammar](https://jsox.dev/ecosystem/editor-support/) for `.jsox` files, and a
+[set of test vectors](https://jsox.dev/spec/test-vectors/) for anyone porting the parser.
+
 Join the [Google Group](http://groups.google.com/group/JSOX) if you’re
 interested in JSOX news, updates, and general discussion.
 Don’t worry, it’s very low-traffic.
