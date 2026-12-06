@@ -423,6 +423,13 @@ does.  It also carries [converter and validator tools](https://jsox.dev/tools/),
 [TextMate grammar](https://jsox.dev/ecosystem/editor-support/) for `.jsox` files, and a
 [set of test vectors](https://jsox.dev/spec/test-vectors/) for anyone porting the parser.
 
+JSOX is also written up as an Internet-Draft, maintained in
+[d3x0r/jsox.rfc](https://github.com/d3x0r/jsox.rfc); the rendered editor's copy is at
+[d3x0r.github.io/jsox.rfc](https://d3x0r.github.io/jsox.rfc/).  That is the text to read
+for the format itself -- the [rfc.txt](https://github.com/d3x0r/JSOX/blob/master/rfc.txt)
+kept in this repository is an earlier copy, and the notes further down cite it by its own
+section numbering.
+
 Join the [Google Group](http://groups.google.com/group/JSOX) if you’re
 interested in JSOX news, updates, and general discussion.
 Don’t worry, it’s very low-traffic.
