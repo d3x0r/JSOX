@@ -944,6 +944,11 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
       registered type skips repeated and leading commas just as a plain object does; it is the body of an
       *unregistered* tag, read as a class definition, where an empty slot would have to be positional.  The rule says
       that now, and cites `thing{a:1,,b:2}` (#31).
+    - A `Date` written as a `Map` key could not be read back.  A ':' joined a number as soon as a '-' had been seen,
+      so the ':' that ends the key was swallowed and the value after it reported as unexpected -- `map{2026-01-02:x}`
+      and every longer form with it.  ISO 8601 puts at most two colons in a time and one in a zone offset, and a 'Z'
+      closes the literal, so the parser now knows where a date ends and the key separator begins.  The key arrives as
+      its text, which is what a number, boolean or bigint key already does (#28).
 - 1.2.132
     - fix switch(typeof) that cannot result with "null".
 - 1.2.131

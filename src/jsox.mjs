@@ -572,6 +572,17 @@ JSOX.begin = function( cb, reviver ) {
 		hex_char_len = 0,
 		completed = false,
 		date_format = false,
+		// Where a date literal has got to, so a ':' joins it only while one still can.
+		// `date_format` alone said yes to every ':' once a '-' had been seen, which ate the
+		// ':' that ends a key: `map{2026-01-02:x}` swallowed the separator and then reported
+		// 'x' unexpected, so a Date that stringify had written as a Map key could not be read
+		// back.  ISO 8601 puts at most two colons in a time (hh:mm:ss) and one in an offset
+		// (+hh:mm), and 'Z' closes the literal outright, so counting them says exactly where
+		// the date ends and the key separator begins.
+		time_format = false,
+		time_colons = 0,
+		offset_started = false,
+		date_closed = false,
 		isBigInt = false
 		;
 
@@ -672,6 +683,7 @@ JSOX.begin = function( cb, reviver ) {
 			stringEscape = false;  // string stringEscape intro
 			cr_escaped = false;   // carraige return escaped
 			date_format = false;
+			time_format = false; time_colons = 0; offset_started = false; date_closed = false;
 			// The rest of the per-parse state, which reset() used to leave behind. A failed
 			// parse is exactly when a caller reaches for reset(), and `arrayType` surviving
 			// one made the parser unusable for arrays from then on: after
@@ -1683,6 +1695,8 @@ JSOX.begin = function( cb, reviver ) {
 							} else {
 								if( negative ) { val.string = '-' + val.string; negative = false; }
 								val.string += str;
+								// a sign after the time is the zone offset, which carries its own ':'
+								if( time_format ) { offset_started = true; time_colons = 2; }
 								date_format = true;
 							}
 						} else if( cInt == 78/*'N'*/ ) {
@@ -1701,18 +1715,23 @@ JSOX.begin = function( cb, reviver ) {
 							}
 							throwError( "fault while parsing number;", cInt );
 							break;
-						} else if( cInt == 58/*':'*/ && date_format ) {
+						} else if( cInt == 58/*':'*/ && date_format && !date_closed
+						         && ( offset_started ? ( time_colons < 3 ) : ( time_format && time_colons < 2 ) ) ) {
+							// hh:mm:ss after the 'T', then one more inside a +hh:mm offset.  Past
+							// that the literal is complete and the ':' belongs to whatever follows --
+							// which, in a tagged body, is the key separator.
 							if( negative ) { val.string = '-' + val.string; negative = false; }
 							val.string += str;
-							date_format = true;
+							time_colons++;
 						} else if( cInt == 84/*'T'*/ && date_format ) {
 							if( negative ) { val.string = '-' + val.string; negative = false; }
 							val.string += str;
-							date_format = true;
+							time_format = true;
 						} else if( cInt == 90/*'Z'*/ && date_format ) {
 							if( negative ) { val.string = '-' + val.string; negative = false; }
 							val.string += str;
-							date_format = true;
+							// a zone says the literal is finished; nothing more can join it
+							date_closed = true;
 						} else if( cInt == 46/*'.'*/ ) {
 							if( !decimal && !fromHex && !exponent ) {
 								val.string += str;
@@ -2824,6 +2843,7 @@ JSOX.begin = function( cb, reviver ) {
 									fromHex = false;
 									exponent = false;
 									date_format = false;
+									time_format = false; time_colons = 0; offset_started = false; date_closed = false;
 									isBigInt = false;
 
 									exponent_sign = false;
@@ -2891,6 +2911,7 @@ JSOX.begin = function( cb, reviver ) {
 								fromHex = false;
 								exponent = false;
 								date_format = false;
+								time_format = false; time_colons = 0; offset_started = false; date_closed = false;
 								isBigInt = false;
 
 								exponent_sign = false;
