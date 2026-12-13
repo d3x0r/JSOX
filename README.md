@@ -202,9 +202,12 @@ All items listed below are JSON5 additions if not specifed as JSON6.
 - Object keys can be double-quoted (original JSON).
 
 - Objects can have trailing and repeated commas, which are skipped; '`{ a:123,,b:456 }`' is the same as '`{ a:123,b:456 }`'.
-  Nothing is nothing, so there is no behaviour to be ambiguous about.  A comma before the first field is still an error
-  ('`{,a:123}`'), and so is a repeated comma in a tagged body ('`map{a:1,,b:2}`'), where an empty slot would have to be a
-  positional value.
+  Nothing is nothing, so there is no behaviour to be ambiguous about, and a registered type's body is the same again
+  ('`map{a:1,,b:2}`' is a two-entry `Map`): nothing would generate an empty slot there, and an entry with no key and no
+  value is not a thing a `Map` can hold; a leading comma goes the same way there ('`map{,a:1}`' is a one-entry `Map`).
+  A comma before the first field of a plain object is still an error ('`{,a:123}`'), and so is a repeated comma in the
+  body of a tag that is *not* registered ('`thing{a:1,,b:2}`'), which is read as a class definition, where an empty
+  slot would have to be a positional value.
 
 
 [mdn_variables]: https://developer.mozilla.org/en/Core_JavaScript_1.5_Guide/Core_Language_Features#Variables
@@ -930,7 +933,18 @@ The alternatives were considered and rejected:
 The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is stated in [rfc.txt](./rfc.txt) section 6.
 
 ## Changelog
-- 1.2.132 (inprogress)
+- 1.2.133 (inprogress)
+    - An object or array in key position with no `:value` after it was dropped, and the parse succeeded: `{{a:1}}`,
+      `{[1,2]}`, `map{{a:1}}` and `map{{a:1}:1,{b:2}}` all came back missing that entry, and `{a:1,{b:2}}` came back
+      as `{a:1}`.  The ':' is what takes a collected key as the field name, so reaching the close with one still
+      pending means it named nothing; that is the same mistake a bare `{a}` makes, and it now gets the same "Object
+      field name with no value" error.  A missing field name is an easy typo and this was losing the value in
+      silence (#29).
+    - The object rules in this file said a repeated comma in a tagged body is an error, citing `map{a:1,,b:2}`.  A
+      registered type skips repeated and leading commas just as a plain object does; it is the body of an
+      *unregistered* tag, read as a class definition, where an empty slot would have to be positional.  The rule says
+      that now, and cites `thing{a:1,,b:2}` (#31).
+- 1.2.132
     - fix switch(typeof) that cannot result with "null".
 - 1.2.131
     - A tagged object with no fields parses.  The container is built from the tag's `protoCon` when the object opens, so the type is already applied by the time it closes; what was left was to let the reviver finish with it, which a reviver answers to a call with no field name by handing the container back -- `map`'s does `return this`.  That call was made with `new` instead, which gave the reviver a fresh plain object as `this` and the accumulator as its `field` argument, so `JSOX.parse('map{}')` threw `this.set is not a function` and logged two lines to the console on the way past.  `stringify` writes an empty `Map` as exactly `map{}`, so an empty `Map` could not survive a round trip.
