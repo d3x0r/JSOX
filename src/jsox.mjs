@@ -1795,6 +1795,19 @@ JSOX.begin = function( cb, reviver ) {
 							 || cInt == 44/*','*/ || cInt == 125/*'}'*/ || cInt == 93/*']'*/
 							 || cInt == 123/*'{'*/ || cInt == 91/*'['*/ || cInt == 34/*'"'*/ || cInt == 39/*'''*/ || cInt == 96/*'`'*/
 							 || cInt == 58/*':'*/ ) {
+								// A ':' ends a number only where something can be waiting for it: a
+								// key's value.  At the top level nothing is, and a completed number
+								// there finishes the document's value outright, so the ':' was handed
+								// back to a reader that had already stopped -- `12:30` returned 12 and
+								// `03:04:05` returned 3, the rest of the text dropped without a word.
+								// Whoever writes that means a time, which needs its date (RFC 3339 has
+								// no time-only form, and `new Date('03:04:05')` is an Invalid Date
+								// anyway), so say so rather than hand back the hour.
+								if( cInt == 58/*':'*/ && parse_context === CONTEXT_UNKNOWN ) {
+									status = false;
+									throwError( "fault while parsing; ':' has no field name to follow at this level;", cInt );
+									return;
+								}
 								pos.col -= n - _n;
 								n = _n; // put character back in queue to process.
 								break;
@@ -2400,7 +2413,7 @@ JSOX.begin = function( cb, reviver ) {
 							}
 						}
 						else if( parse_context == CONTEXT_UNKNOWN ){
-							console.log( "Override colon found, allow class redefinition", parse_context );
+							_DEBUG_PARSING && console.log( "Override colon found, allow class redefinition", parse_context );
 							redefineClass = true;
 							break;
 						} else {

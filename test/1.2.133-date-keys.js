@@ -47,3 +47,23 @@ describe( 'Added in 1.2.133 - a date in key position', function () {
 		expect( JSOX.parse( '{2026-01-02:1}' ) ).to.deep.equal( { '2026-01-02': 1 } );
 	} );
 } );
+
+// A ':' at the top level had nothing to follow and nothing to report it: a completed
+// number there finishes the document's value, so the ':' was handed back to a reader that
+// had already stopped and the rest of the text vanished.  Whoever writes `03:04:05` means
+// a time, and RFC 3339 has no time-only form -- so the date part is required, and the
+// hour is a bad thing to hand back in its place.
+describe( 'Added in 1.2.133 - a stray colon at the top level', function () {
+	it( 'faults instead of returning the leading number', function () {
+		expect( () => JSOX.parse( '12:30' ) ).to.throw( /has no field name/ );
+		expect( () => JSOX.parse( '03:04:05' ) ).to.throw( /has no field name/ );
+	} );
+	it( 'leaves a numeric key alone, which is where a colon does belong', function () {
+		expect( JSOX.parse( '{12:30}' ) ).to.deep.equal( { '12': 30 } );
+		expect( JSOX.parse( '{03:04}' ) ).to.deep.equal( { '03': 4 } );
+		expect( [ ...JSOX.parse( 'map{1:x}' ).entries() ] ).to.deep.equal( [ [ '1', 'x' ] ] );
+	} );
+	it( 'leaves class redefinition alone, which is a colon at this level', function () {
+		expect( JSOX.parse( 'p{a,b}p:{c,d}p{3,4}' ) ).to.deep.equal( { c: 3, d: 4 } );
+	} );
+} );

@@ -949,6 +949,11 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
       and every longer form with it.  ISO 8601 puts at most two colons in a time and one in a zone offset, and a 'Z'
       closes the literal, so the parser now knows where a date ends and the key separator begins.  The key arrives as
       its text, which is what a number, boolean or bigint key already does (#28).
+    - A ':' at the top level had nothing to follow and said nothing about it.  A number completing there finishes
+      the document's value, so the ':' was handed back to a reader that had already stopped and the rest of the text
+      was dropped: `12:30` returned 12 and `03:04:05` returned 3.  Whoever writes those means a time, and a time needs
+      its date -- RFC 3339 has no time-only form, and `new Date('03:04:05')` is an Invalid Date -- so this is a fault
+      now.  A ':' inside a container is untouched, numeric keys (`{12:30}`) and class redefinition (`p:{c,d}`) with it.
 - 1.2.132
     - fix switch(typeof) that cannot result with "null".
 - 1.2.131
