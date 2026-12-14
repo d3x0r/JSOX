@@ -954,6 +954,17 @@ The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is state
       was dropped: `12:30` returned 12 and `03:04:05` returned 3.  Whoever writes those means a time, and a time needs
       its date -- RFC 3339 has no time-only form, and `new Date('03:04:05')` is an Invalid Date -- so this is a fault
       now.  A ':' inside a container is untouched, numeric keys (`{12:30}`) and class redefinition (`p:{c,d}`) with it.
+    - A reference to a container that is still open came back as an internal placeholder when it was stored directly
+      as a `Map` entry: `map{self:ref[]}` and `{m:map{up:ref[]}}` handed back a `DeferredRef` instead of the cycle
+      they describe.  Such a reference is settled in a second pass, because the container's own revive may return a
+      different object than the accumulator the path found -- but both halves of that pass looked only at properties,
+      and `map`'s `from` handler stores a field with `set()`, so a `Map` entry was neither noted nor found.  Reference
+      paths now read a `Map` through `get()` as well, so a forward reference between two entries resolves
+      (`map{a:ref["b"],b:{x:1}}`) rather than yielding a placeholder.  The same blind spot attached an opening object
+      to a `Map` as a property, so `map{k:{x:1}}` came back holding the entry *and* a stray own `k`.  The node addon
+      resolves such a reference in a second pass of its own and was blind to a `Map` entry the same way; a path step
+      into a `Map` that had not reached the key yet gave up there instead of deferring, which stopped the build and
+      left the whole `Map` empty.  Both are fixed with it (#30).
 - 1.2.132
     - fix switch(typeof) that cannot result with "null".
 - 1.2.131
