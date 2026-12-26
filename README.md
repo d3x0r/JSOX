@@ -933,7 +933,8 @@ The alternatives were considered and rejected:
 The same stance applies to [JSON6](https://github.com/d3x0r/JSON6), and is stated in [rfc.txt](./rfc.txt) section 6.
 
 ## Changelog
-- 1.2.133 (inprogress)
+- 1.2.134 (inprogress)
+- 1.2.133
     - An object or array in key position with no `:value` after it was dropped, and the parse succeeded: `{{a:1}}`,
       `{[1,2]}`, `map{{a:1}}` and `map{{a:1}:1,{b:2}}` all came back missing that entry, and `{a:1,{b:2}}` came back
       as `{a:1}`.  The ':' is what takes a collected key as the field name, so reaching the close with one still
